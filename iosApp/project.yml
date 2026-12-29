@@ -36,7 +36,7 @@ targetTemplates:
         buildPhase: resources
     info:
       properties:
-        CFBundleDisplayName: Visor
+        CFBundleDisplayName: Visor BLE
         # XcodeGen writes 1.0 and 1 here unless told; a release sets the two settings on xcodebuild's command line.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -64,8 +64,8 @@ targetTemplates:
         LSApplicationQueriesSchemes: [maps, music, podcasts, sms, shortcuts, itms-apps, spotify, youtube, comgooglemaps, waze, googlegmail, whatsapp, tg, instagram]
         # The link in a computer's code.
         CFBundleURLTypes:
-          - CFBundleURLName: com.macedonga.visor.link
-            CFBundleURLSchemes: [visor]
+          - CFBundleURLName: com.drcapers.visor.bletest.link
+            CFBundleURLSchemes: [visor-ble-test]
         # The app is dark, so the keyboard and the system's sheets are too.
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -91,6 +91,8 @@ targetTemplates:
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/.."
+          export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}"
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
 targets:
   # The build people sign themselves, with AltStore, SideStore or Sideloadly, and it looks for its own updates.
@@ -105,7 +107,7 @@ targets:
       path: Visor/Info.plist
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.macedonga.visor
+        PRODUCT_BUNDLE_IDENTIFIER: com.drcapers.visor.bletest
   # The App Store's build: its own bundle, signed by the team, iPhone only. It looks for no update of its own.
   VisorAppStore:
     templates: [App]

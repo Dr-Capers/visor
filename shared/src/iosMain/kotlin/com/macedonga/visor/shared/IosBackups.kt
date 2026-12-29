@@ -278,7 +278,8 @@ internal class IosBackups(
             val pem = o.text("private_key_pem").takeIf { it.isNotBlank() }?.let { runCatching { base64.decode(it) }.getOrNull() } ?: return@mapNotNull null
             val bundle = IdentityBundle(
                 privateKeyPem = pem,
-                glassesAddress = address,
+                // A separate app may see a different UUID. Ask which nearby pair owns the restored key.
+                glassesAddress = "restored:" + address.removePrefix("restored:"),
                 serial = serial,
                 createdAt = o.text("created_at"),
                 provenance = o.text("provenance"),
