@@ -4,6 +4,10 @@ on:
     branches: [ios/reconnect-test]
   workflow_dispatch:
 
+concurrency:
+  group: visor-ble-test
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -39,7 +43,7 @@ jobs:
           mkdir Payload
           ditto "$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/Visor.app" Payload/Visor.app
           test "$(plutil -extract CFBundleIdentifier raw Payload/Visor.app/Info.plist)" = com.drcapers.visor.bletest
-          lipo -verify_arch arm64 Payload/Visor.app/Visor
+          lipo Payload/Visor.app/Visor -verify_arch arm64
           ditto -c -k --keepParent Payload Visor-BLE-unsigned.ipa
           shasum -a 256 Visor-BLE-unsigned.ipa > Visor-BLE-unsigned.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
