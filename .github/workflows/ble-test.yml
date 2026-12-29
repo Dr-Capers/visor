@@ -1,0 +1,49 @@
+name: Visor BLE device test
+on:
+  push:
+    branches: [ios/reconnect-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools platforms;android-37.0
+          log-accepted-android-sdk-licenses: false
+      - name: Prepare the pinned kit and Xcode project
+        run: |
+          git clone -q https://github.com/macedonga/visor-kit.git ../visor-kit
+          git -C ../visor-kit checkout --detach fb017f936c0a8a909ba169209882b16876f3fb52
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+          brew install xcodegen
+          xcodegen --spec iosApp/project.yml
+      - name: Build without signing or Meta tokens
+        run: |
+          xcodebuild -project iosApp/Visor.xcodeproj -scheme Visor -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          ditto "$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/Visor.app" Payload/Visor.app
+          test "$(plutil -extract CFBundleIdentifier raw Payload/Visor.app/Info.plist)" = com.drcapers.visor.bletest
+          lipo -verify_arch arm64 Payload/Visor.app/Visor
+          ditto -c -k --keepParent Payload Visor-BLE-unsigned.ipa
+          shasum -a 256 Visor-BLE-unsigned.ipa > Visor-BLE-unsigned.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: visor-ble-${{ github.sha }}
+          path: Visor-BLE-unsigned.*
+          retention-days: 7
